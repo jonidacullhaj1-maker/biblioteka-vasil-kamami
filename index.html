@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistemi i Bibliotekës - Vasil Kamami</title>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #0a2342; --gold: #9e7e28; --bg: #f4f7f6; }
+        body { font-family: 'Inter', sans-serif; margin: 0; background: var(--bg); color: #333; scroll-behavior: smooth; }
+        
+        header { background: var(--primary); color: white; padding: 40px; text-align: center; border-bottom: 5px solid var(--gold); }
+        header h1 { font-family: 'Crimson Pro', serif; font-size: 2.5rem; margin: 0; letter-spacing: 2px; }
+        header p { font-size: 1rem; opacity: 0.9; margin-top: 10px; letter-spacing: 1px; }
+        
+        .layout { display: grid; grid-template-columns: 320px 1fr; max-width: 1600px; margin: 20px auto; gap: 20px; padding: 20px; }
+        
+        .sidebar { background: white; padding: 25px; border-radius: 12px; height: fit-content; position: sticky; top: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .sidebar h3 { font-family: 'Crimson Pro', serif; color: var(--primary); margin-top: 0; border-bottom: 2px solid var(--gold); padding-bottom: 10px; }
+        .sidebar ul { padding: 0; margin: 0; }
+        .sidebar li { padding: 12px 10px; border-bottom: 1px solid #eee; cursor: pointer; font-size: 0.9rem; list-style: none; transition: 0.3s; font-weight: 500; }
+        .sidebar li:hover { color: var(--gold); background: #f9f9f9; padding-left: 15px; }
+
+        #searchInput { width: 100%; padding: 12px; margin-bottom: 20px; border-radius: 6px; border: 1px solid #ddd; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+
+        .category-title { font-family: 'Crimson Pro', serif; font-size: 2.2rem; color: var(--primary); border-left: 6px solid var(--gold); padding-left: 20px; margin: 50px 0 25px; background: rgba(10, 35, 66, 0.03); padding-top: 10px; padding-bottom: 10px; }
+        
+        .book-card { 
+            background: white; padding: 18px; border-radius: 10px; margin-bottom: 12px; border: 1px solid #e1e1e1; 
+            cursor: pointer; transition: 0.3s; display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+        }
+        .book-card:hover { border-color: var(--gold); background: #fffcf5; transform: scale(1.01); box-shadow: 0 5px 15px rgba(158, 126, 40, 0.1); }
+        .book-info h4 { margin: 0; color: var(--primary); font-family: 'Crimson Pro', serif; font-size: 1.25rem; }
+        .book-info span { font-size: 0.9rem; color: #666; font-style: italic; display: block; margin-top: 4px; }
+
+        /* MODAL STYLE */
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); align-items: center; justify-content: center; backdrop-filter: blur(5px); }
+        .modal-content { background: white; padding: 45px; border-radius: 15px; max-width: 650px; width: 90%; position: relative; animation: fadeIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 25px 50px rgba(0,0,0,0.3); }
+        .close { position: absolute; top: 20px; right: 25px; font-size: 35px; cursor: pointer; color: #999; transition: 0.3s; }
+        .close:hover { color: var(--primary); }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-30px); } to { opacity: 1; transform: translateY(0); } }
+
+        footer { background: var(--primary); color: white; text-align: center; padding: 40px; margin-top: 60px; border-top: 5px solid var(--gold); }
+        footer p { margin: 5px 0; opacity: 0.8; font-size: 0.95rem; }
+        
+        @media (max-width: 900px) {
+            .layout { grid-template-columns: 1fr; }
+            .sidebar { position: static; margin-bottom: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>VASIL KAMAMI</h1>
+    <p>ARKIVA DIGJITALE E SHKOLLËS - ELBASAN</p>
+</header>
+
+<div class="layout">
+    <aside class="sidebar">
+        <h3>Kategoritë</h3>
+        <input type="text" id="searchInput" onkeyup="filterBooks(this.value)" placeholder="Kërko titull ose autor...">
+        <ul id="menu"></ul>
+    </aside>
+    <main id="display"></main>
+</div>
+
+<div id="bookModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal()">&times;</span>
+        <h2 id="modalTitle" style="font-family:'Crimson Pro'; color:var(--primary); margin-top:0; font-size: 2rem; border-bottom: 1px solid #eee; padding-bottom: 15px;"></h2>
+        <h4 id="modalAuthor" style="color:var(--gold); margin-top:15px; font-weight: 600;"></h4>
+        <p id="modalDesc" style="line-height:1.8; color:#444; font-size:1.1rem; margin-top: 25px; padding: 20px; background: #f9f9f9; border-radius: 8px; border-left: 4px solid var(--primary);"></p>
+        <div style="margin-top: 30px; text-align: right;">
+            <button onclick="closeModal()" style="padding: 10px 25px; background: var(--primary); color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;">Mbyll Dritaren</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const libraryData = {
+        "1. Letërsi Shqipe": [
+            {t: "Lahuta e Malësisë", a: "At Gjergj Fishta", d: "Eposi kombëtar që përshkruan mbrojtjen e trojeve dhe kodet e nderit shqiptar."},
+            {t: "Mrizi i zanave", a: "At Gjergj Fishta", d: "Përmbledhje poetike ku gërshetohet lirika me mitologjinë shqiptare."},
+            {t: "Poetikë shqipe", a: "Grup Autorësh", d: "Studime mbi strukturën, metrikën dhe vlerat estetike të vargut shqip."},
+            {t: "Proza e zgjedhur", a: "Fan S. Noli", d: "Eseistika dhe proza mjeshtërore e Nolit mbi historinë dhe figurat botërore."},
+            {t: "Zonja e Zezë", a: "Grup Autorësh", d: "Një roman që eksploron psikologjinë njerëzore dhe fatin shoqëror."},
+            {t: "Naim Frashëri (Vepra I-IV)", a: "Naim Frashëri", d: "Përmbledhje e veprave të bilbilit të gjuhës shqipe, shtylla e Rilindjes."},
+            {t: "A.Z. Çajupi (Vepra I-IV)", a: "Andon Zako Çajupi", d: "Trashëgimia letrare e poetit të 'Baba Tomorrit' dhe dramës shqipe."},
+            {t: "Lasgushi në Pogradec", a: "Lasgush Poradeci", d: "Analizë mbi lirikën metafizike dhe dashurinë për natyrën dhe liqenin."},
+            {t: "Këngë dashurie", a: "Antologji", d: "Përmbledhje e lirikës më të ndjerë të dashurisë në letrat shqipe."},
+            {t: "Elita shqiptare", a: "Studim Intelektual", d: "Njohja me figurat intelektuale që formësuan shtetin dhe kulturën tonë."},
+            {t: "Shqipëria 1 dhe 1000", a: "Grup Autorësh", d: "Vështrim historiko-kulturor mbi diversitetin e trojeve tona."},
+            {t: "Shqipëria e madhe", a: "Analizë Gjeopolitike", d: "Studim mbi projektin historik të bashkimit dhe unitetit kombëtar."}
+        ],
+        "2. Letërsi Botërore": [
+            {t: "Krim dhe ndëshkim", a: "F. Dostojevski", d: "Eksplorim i thellë psikologjik mbi krimin, ndërgjegjen dhe shpagimin."},
+            {t: "Novela e Tolstoit", a: "Leon Tolstoi", d: "Mjeshtëria e rrëfimit mbi jetën, besimin dhe moralin njerëzor."},
+            {t: "Doktor Zhivago", a: "Boris Pasternak", d: "Saga e dashurisë dhe e shpirtit të lirë mes stuhisë së revolucionit rus."},
+            {t: "Don Kishoti", a: "Miguel de Cervantes", d: "Satira e famshme mbi idealizmin dhe përplasjen me realitetin e ashpër."},
+            {t: "Shën Maria e Parisit", a: "Viktor Hygo", d: "Historia e fatalizmit, arkitekturës dhe dashurisë në zemër të Parisit mesjetar."},
+            {t: "Tuneli", a: "Ernesto Sabato", d: "Një analizë ekzistencialiste mbi vetminë, xhelozinë dhe obsesionin."},
+            {t: "Mali magjik I & II", a: "Thomas Mann", d: "Vepra monumentale mbi kohën, shoqërinë dhe intelektualizmin europian."},
+            {t: "Vepra të Shekspirit", a: "William Shakespeare", d: "Tragjeditë dhe komeditë që ndryshuan historinë e teatrit botëror."},
+            {t: "Vepra të Çehovit", a: "Anton Çehov", d: "Analiza e hollë e jetës së thjeshtë përmes tregimit të shkurtër."},
+            {t: "Tre shokët", a: "Erich Maria Remarque", d: "Rrëfim prekës mbi miqësinë në kohën e 'brezit të humbur'."},
+            {t: "Rubairat", a: "Omar Khayyam", d: "Poetika orientale mbi përkohshmërinë e jetës dhe filozofinë e saj."},
+            {t: "Bota e Sofijes", a: "Jostein Gaarder", d: "Një udhëtim magjik në historinë e filozofisë botërore përmes syve të një vajze."}
+        ],
+        "3. Histori & Studime": [
+            {t: "Masakra në Çamëri", a: "Dokumentim", d: "Pasqyrimi i tragjedisë dhe dëbimit të shqiptarëve nga trojet e tyre në Çamëri."},
+            {t: "Kalorësi i Skënderbeut", a: "Studim", d: "Vështrim mbi figurën e Gjergj Kastriotit si strateg ushtarak i madh."},
+            {t: "Bizanti pas Bizantit", a: "Nicolae Iorga", d: "Mbi vazhdimësinë e kulturës bizantine në rajonin e Ballkanit."},
+            {t: "Zeta dhe Balshajt", a: "Historia Mesjetare", d: "Studim mbi principatat shqiptare dhe sundimin e familjes Balsha."},
+            {t: "Nga paleologët te Muzakajt", a: "Studim Gjenealogjik", d: "Lidhjet e fisnikërisë shqiptare me elitën perandorake të kohës."},
+            {t: "Ilirët", a: "Studim Arkeologjik", d: "Origjina, kultura dhe trashëgimia e paraardhësve tanë ilirë."}
+        ],
+        "4. Pedagogji & Metodologji": [
+            {t: "Metodologjia e mësimdhënies", a: "Udhëzues Pedagogjik", d: "Udhëzues profesional mbi teknikat moderne të shpjegimit në klasë."},
+            {t: "Strategji mësimi", a: "Metodika Bashkëkohore", d: "Metodat e të nxënit aktiv dhe angazhimit të nxënësve në proces."},
+            {t: "Si të shkruajmë ese", a: "B. Musaj", d: "Udhëzues praktik mbi strukturimin e argumentit dhe shkrimit akademik."},
+            {t: "Zhvillimi i shprehjes mendore", a: "Psiko-Pedagogji", d: "Studim mbi proceset kognitive dhe komunikimin e nxënësit."},
+            {t: "Mes. nx. Lëndor (Grup)", a: "Udhëzues Kurrikular", d: "Strategjitë e mësimdhënies për Matematikë, Fizikë, Biologji dhe Gjuhësi."}
+        ],
+        "5. Referenca & Enciklopedi": [
+            {t: "Enciklopedi Elbasani", a: "Akademia e Shkencave", d: "Dokumentimi i plotë i vlerave historike dhe kulturore të Elbasanit."},
+            {t: "Fjalor i Gjuhës Shqipe", a: "Referencë Normative", d: "Shtylla e normës dhe pasurisë leksikore të gjuhës sonë kombëtare."},
+            {t: "Matura Shtetërore (Mat/Bio)", a: "Përgatitje", d: "Materiale dhe teza model për provimet finale të maturës."}
+        ]
+    };
+
+    function init() {
+        const menu = document.getElementById('menu');
+        const display = document.getElementById('display');
+        for (let cat in libraryData) {
+            // Krijo Menune
+            let li = document.createElement('li'); 
+            li.innerText = cat;
+            li.onclick = () => {
+                const element = document.getElementById(cat);
+                const offset = 20; 
+                const bodyRect = document.body.getBoundingClientRect().top;
+                const elementRect = element.getBoundingClientRect().top;
+                const elementPosition = elementRect - bodyRect;
+                const offsetPosition = elementPosition - offset;
+
+                window.scrollTo({
+                    top: offsetPosition,
+                    behavior: 'smooth'
+                });
+            };
+            menu.appendChild(li);
+
+            // Krijo Seksionet
+            let sec = document.createElement('section'); 
+            sec.id = cat;
+            sec.innerHTML = `<h2 class="category-title">${cat}</h2>`;
+            libraryData[cat].forEach(b => {
+                let div = document.createElement('div');
+                div.className = 'book-card';
+                div.innerHTML = `<div class="book-info"><h4>${b.t}</h4><span>Autori: ${b.a}</span></div><div style="color:var(--gold); font-size:1.2rem;">ℹ️</div>`;
+                div.onclick = () => showDetails(b);
+                sec.appendChild(div);
+            });
+            display.appendChild(sec);
+        }
+    }
+
+    function filterBooks(query) {
+        const cards = document.querySelectorAll('.book-card');
+        const q = query.toLowerCase();
+        cards.forEach(card => {
+            const title = card.querySelector('h4').innerText.toLowerCase();
+            const author = card.querySelector('span').innerText.toLowerCase();
+            if (title.includes(q) || author.includes(q)) {
+                card.style.display = 'flex';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    }
+
+    function showDetails(book) {
+        document.getElementById('modalTitle').innerText = book.t;
+        document.getElementById('modalAuthor').innerText = "Autori: " + book.a;
+        document.getElementById('modalDesc').innerText = book.d;
+        document.getElementById('bookModal').style.display = 'flex';
+    }
+
+    function closeModal() { document.getElementById('bookModal').style.display = 'none'; }
+    window.onclick = function(e) { if(e.target == document.getElementById('bookModal')) closeModal(); }
+    window.onload = init;
+</script>
+
+<footer>
+    <p><strong>BIBLIOTEKA DIGJITALE - SHKOLLA "VASIL KAMAMI"</strong></p>
+    <p>Projekt i koordinuar nga: <strong>Jonida Çullhaj</strong></p>
+    <p>Drejtoreshë: <strong>Anjeza Çerri</strong></p>
+    <p>© 2026 Të gjitha të drejtat e rezervuara.</p>
+</footer>
+
+</body>
+</html>
